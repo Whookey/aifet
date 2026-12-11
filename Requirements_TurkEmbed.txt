@@ -1,0 +1,9 @@
+# Sadece src/compare_embeddings.py için ayrı ortam.
+# TurkEmbed4Retrieval'in kodu transformers 5.x ile çalışmıyor, bu yüzden eski sürüm gerekiyor.
+# Kurulum:
+#   python -m venv --system-site-packages .venv_turkembed
+#   .venv_turkembed\Scripts\python.exe -m pip install -r Requirements_TurkEmbed.txt
+# Çalıştırma (src klasöründen):
+#   ..\.venv_turkembed\Scripts\python.exe compare_embeddings.py
+transformers==4.46.3
+sentence-transformers==4.1.0

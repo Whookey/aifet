@@ -1,0 +1,57 @@
+LİTERATÜR METNİNDE YAPILACAK DEĞİŞİKLİKLER (Özek 2025 -> Toraman vd. 2023)
+=========================================================================
+Neden: Özek (2025) tezinin PDF'i açık erişimde değil (İEÜ deposunda yalnızca künye var).
+Yerine konu olarak en yakın açık erişimli çalışma olan Toraman vd. (2023) kondu.
+Çalışma listesi: Çalışma/Literatür kaynakları/00_Calisma_Listesi.txt
+
+(İstersen YÖK Tez Merkezi'ne e-Devlet ile girip tez no 946921'i indirmeyi de deneyebilirsin.
+ İndirebilirsen Özek'i metinde bırakıp tezin PDF'ini klasöre koyman yeterli; bu dosyadaki
+ değişikliklere gerek kalmaz.)
+
+
+1) "2025" bölümündeki Özek paragrafını SİL, "2023" bölümüne (Goecks'ten önce) ŞUNU EKLE:
+-----------------------------------------------------------------------------------------
+Toraman vd. (2023), 2023 Türkiye-Suriye depreminden sonra enkaz altında kalanların Twitter'da paylaştığı yardım çağrılarını otomatik olarak bulmayı amaçlamıştır. Depremden sonraki ilk 12 saatte yaklaşık 1,8 milyon tweet toplanmış; 1.000 tweet "yardım çağrısı" ve "yardım çağrısı değil" olarak etiketlenmiş, ayrıca tweetlerden kişi, şehir, adres ve durum bilgileri çıkarılmıştır. Tweet sınıflandırmasında SVM, BERTurk ve mDeBERTa karşılaştırılmış; en iyi sonucu BERTurk almış (F1 98,30), bilgi çıkarmada ise en iyi sonucu mDeBERTa vermiştir (F1 84,32). Bulunan yardım çağrıları etkileşimli bir haritada gösterilmiştir. Çalışmada LLM yerine BERT tabanlı modeller kullanılmıştır ve bir demo bildirisi olduğu için deneyler küçük ölçeklidir. Türkiye'deki bir depremde Türkçe metinlerden aciliyetin otomatik olarak tespit edilebildiğini gösterdiği için projemdeki soru analiz ajanının aciliyeti belirlemesi ve hayati durumlarda 112'ye yönlendirme kuralı için örnek oluşturmaktadır. Çalışmanın yazarlarından Toraman, RAGTurk çalışmasının da yazarıdır (Toraman vd., 2023).
+
+
+2) Yıl başlıklarındaki sayılar:
+--------------------------------
+"2025 | 5 çalışma"  ->  "2025 | 4 çalışma"
+"2023 | 2 çalışma"  ->  "2023 | 3 çalışma"
+
+
+3) Tablo 1'deki Özek satırının yerine (Goecks satırından önce):
+---------------------------------------------------------------
+Çalışma:            Toraman vd. (2023) - Tweets Under the Rubble
+Amaç:               Depremde enkaz altından gelen yardım çağrılarını bulmak.
+Yöntem ve veri:     ~1,8 milyon tweet; 1.000 etiketli tweet; SVM, BERTurk, mDeBERTa.
+Temel bulgu:        Sınıflandırma F1 98,30 (BERTurk); bilgi çıkarma F1 84,32.
+AIFET'e yansıması:  Aciliyet tespiti ve 112 kuralı.
+
+
+4) "Eksik Kalan Alan" bölümünde:
+--------------------------------
+"...ya da sosyal medya içeriğini (Özek, 2025) ele almaktadır."
+->
+"...ya da sosyal medya içeriğini (Toraman vd., 2023) ele almaktadır."
+
+
+5) "Bir Sorunun AIFET İçindeki Yolu" bölümünde (Soru analiz ajanı maddesi):
+---------------------------------------------------------------------------
+"(Özek, 2025; Aththanayake vd., 2026)"  ->  "(Toraman vd., 2023; Aththanayake vd., 2026)"
+
+
+6) Tasarım ilkesi 05 (hedef süre artık sayıyla belli):
+-----------------------------------------------------
+"Hedef cevap süresi belirlenmeli."
+->
+"Hedef cevap süresi 30 sn olarak belirlendi."
+
+
+7) Kaynaklar listesinde Özek'i SİL, Ronco'dan sonra ve Urbanelli'den önce (alfabetik) EKLE:
+-------------------------------------------------------------------------------------------
+Toraman, C., Kucukkaya, I. E., Ozcelik, O., & Sahin, U. (2023). Tweets under the rubble: Detection of messages calling for help in earthquake disaster. arXiv preprint. https://doi.org/10.48550/arXiv.2302.13403
+
+
+Son adım: Word'de değişiklikleri yaptıktan sonra PDF olarak yeniden kaydet
+(Emirhan_Torlak_2526006058_literatur.pdf).

@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+.venv_turkembed/
+
+# PDF dosyaları repoya konmadı (belge listesi: gidişat/hafta-2/Kaynak_V3.xlsx,
+# çalışma listesi: Çalışma/Literatür kaynakları/00_Calisma_Listesi.txt)
+*.pdf
+Documents/
+Literature/
+
+# Kişisel bilgiler
+Çalışma/Beni Oku.txt
+
+# Word/Excel açıkken oluşan geçici dosyalar
+~$*

@@ -7,7 +7,7 @@ from llm_answer import LLM_MODEL, ask_llm
 from rag_answer import RAG_TOP_K, load_rag, rag_answer
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
-TEST_FILE = PROJECT_DIR / "gidişat" / "hafta-2" / "Test_V3.xlsx"
+TEST_FILE = PROJECT_DIR / "gidisat" / "hafta-2" / "Test_V3.xlsx"
 OUTPUT_DIR = PROJECT_DIR / "Results"
 
 # Hedef yanıt süresi: bir sorunun tam cevabı en fazla bu kadar saniyede gelmeli.
@@ -43,15 +43,15 @@ def load_questions():
     return questions
 
 
-def run_test(output_file, embedding="MiniLM", top_k=RAG_TOP_K, with_llm_only=True):
+def run_test(output_file, embedding="MiniLM", chunk_size=1200, top_k=RAG_TOP_K, with_llm_only=True):
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     questions = load_questions()
-    search_model, embeddings, metadata = load_rag(embedding)
+    search_model, embeddings, metadata = load_rag(embedding, chunk_size)
 
     # Dosya varsa kaldığı yerden devam et, biten soruları tekrar sorma
     if Path(output_file).exists():
         workbook = openpyxl.load_workbook(output_file)
-        sheet = workbook.active
+        sheet = workbook["Sonuçlar"]
         done = {row[0] for row in sheet.iter_rows(min_row=2, values_only=True)}
     else:
         workbook = openpyxl.Workbook()
@@ -60,7 +60,7 @@ def run_test(output_file, embedding="MiniLM", top_k=RAG_TOP_K, with_llm_only=Tru
         sheet.append(HEADERS)
         done = set()
 
-    print(f"Model: {LLM_MODEL}, embedding: {embedding}, parça sayısı: {top_k}, "
+    print(f"Model: {LLM_MODEL}, embedding: {embedding}, parça boyu: {chunk_size}, parça sayısı: {top_k}, "
           f"soru sayısı: {len(questions)}, biten: {len(done)}\n")
 
     for item in questions:
@@ -91,8 +91,18 @@ def run_test(output_file, embedding="MiniLM", top_k=RAG_TOP_K, with_llm_only=Tru
         # Her sorudan sonra kaydet, yarıda kesilirse sonuçlar kaybolmasın
         workbook.save(output_file)
 
+    sort_rows(sheet)
+    workbook.save(output_file)
     print(f"\nKaydedildi: {output_file}")
     print_time_summary(sheet)
+
+
+def sort_rows(sheet):
+    # Satırları soru numarasına göre sıralar (yeniden çalıştırılan sorular sona eklenmiş olabilir)
+    rows = sorted(sheet.iter_rows(min_row=2, values_only=True), key=lambda row: row[0])
+    sheet.delete_rows(2, sheet.max_row)
+    for row in rows:
+        sheet.append(row)
 
 
 def print_time_summary(sheet):
@@ -111,18 +121,19 @@ def print_time_summary(sheet):
         print(f"{name}: ortalama {average:.1f} sn, hedefi tutturan {on_target}/{len(times)} soru")
 
 
-# Deneme türleri: (sonuç dosyası, embedding modeli, parça sayısı, RAG'siz LLM de sorulsun mu)
+# Deneme türleri: (sonuç dosyası, embedding modeli, parça boyu, parça sayısı, RAG'siz LLM de sorulsun mu)
 MODES = {
-    "normal": ("Adim5_Test_Sonuclari.xlsx", "MiniLM", 5, True),
-    "turkembed": ("Adim5_TurkEmbed_5parca.xlsx", "TurkEmbed", 5, False),
-    "turkembed_hiz": ("Adim5_TurkEmbed_3parca.xlsx", "TurkEmbed", 3, False),
+    "normal": ("Adim5_Test_Sonuclari.xlsx", "MiniLM", 1200, 5, True),
+    "turkembed_hiz": ("Adim5_TurkEmbed_3parca.xlsx", "TurkEmbed", 1200, 3, False),
+    # Yeni taban çizgi: parça boyu karşılaştırmasında en iyi sonuç (bkz. Adim5_Embedding_Karsilastirma.xlsx)
+    "taban": ("Adim6_Taban_Cizgi.xlsx", "TurkEmbed", 500, 7, False),
 }
 
 if __name__ == "__main__":
     # python run_test.py                -> RAG'siz LLM + basit RAG (MiniLM, 5 parça)
-    # python run_test.py turkembed      -> basit RAG (TurkEmbed, 5 parça)
-    # python run_test.py turkembed_hiz  -> basit RAG (TurkEmbed, 3 parça) - hız denemesi
+    # python run_test.py turkembed_hiz  -> basit RAG (TurkEmbed, 1200 karakterlik 3 parça)
+    # python run_test.py taban          -> basit RAG (TurkEmbed, 500 karakterlik 7 parça) - yeni taban çizgi
     # TurkEmbed modları .venv_turkembed ortamında çalıştırılmalı
     mode = sys.argv[1] if len(sys.argv) > 1 else "normal"
-    file_name, embedding, top_k, with_llm_only = MODES[mode]
-    run_test(OUTPUT_DIR / file_name, embedding, top_k, with_llm_only)
+    file_name, embedding, chunk_size, top_k, with_llm_only = MODES[mode]
+    run_test(OUTPUT_DIR / file_name, embedding, chunk_size, top_k, with_llm_only)

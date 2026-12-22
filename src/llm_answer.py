@@ -15,9 +15,10 @@ SYSTEM_PROMPT = (
 )
 
 
-def ask_llm(question, system_prompt=SYSTEM_PROMPT, show=False):
+def ask_llm(question, system_prompt=SYSTEM_PROMPT, show=False, max_tokens=MAX_ANSWER_TOKENS):
     # Cevap parça parça (akış halinde) alınır.
     # show=True ise her parça geldiği anda ekrana yazılır; kullanıcı tüm cevabı beklemez.
+    # max_tokens: ajanların kısa cevapları (EVET/HAYIR gibi) için daha küçük verilir.
     stream = client.chat(
         model=LLM_MODEL,
         messages=[
@@ -26,7 +27,7 @@ def ask_llm(question, system_prompt=SYSTEM_PROMPT, show=False):
         ],
         # temperature 0: aynı soruya her seferinde aynı cevabı versin (test için önemli)
         # num_predict: model aynı cümleyi tekrar etmeye takılırsa sonsuza kadar yazmasın
-        options={"temperature": 0, "num_ctx": 8192, "num_predict": MAX_ANSWER_TOKENS},
+        options={"temperature": 0, "num_ctx": 8192, "num_predict": max_tokens},
         stream=True,
     )
 

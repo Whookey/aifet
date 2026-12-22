@@ -31,16 +31,19 @@ STOP_WORDS = {
 }
 
 
-def embedding_folder(embedding="MiniLM"):
-    # MiniLM'in dosyaları eski yerinde (Data/Embeddings), diğer modeller kendi klasöründe
+def embedding_folder(embedding="MiniLM", chunk_size=1200):
+    # 1200 karakterlik parçalar: MiniLM eski yerinde (Data/Embeddings), TurkEmbed Data/Embeddings_TurkEmbed
+    # Diğer parça boyları: Data/Embeddings_MiniLM_500 gibi
+    if chunk_size != 1200:
+        return PROJECT_DIR / "Data" / f"Embeddings_{embedding}_{chunk_size}"
     if embedding == "MiniLM":
         return PROJECT_DIR / "Data" / "Embeddings"
     return PROJECT_DIR / "Data" / f"Embeddings_{embedding}"
 
 
-def load_data(embedding="MiniLM"):
-    embeddings_file = embedding_folder(embedding) / "embeddings.npy"
-    metadata_file = embedding_folder(embedding) / "metadata.json"
+def load_data(embedding="MiniLM", chunk_size=1200):
+    embeddings_file = embedding_folder(embedding, chunk_size) / "embeddings.npy"
+    metadata_file = embedding_folder(embedding, chunk_size) / "metadata.json"
 
     if not embeddings_file.exists() or not metadata_file.exists():
         print("Embedding dosyaları bulunamadı. Önce embedding_generator.py çalıştırılmalı.")

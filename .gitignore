@@ -2,14 +2,15 @@
 __pycache__/
 .venv_turkembed/
 
-# PDF dosyaları repoya konmadı (belge listesi: gidişat/hafta-2/Kaynak_V3.xlsx,
-# çalışma listesi: Çalışma/Literatür kaynakları/00_Calisma_Listesi.txt)
+# PDF dosyaları repoya konmadı (belge listesi: gidisat/hafta-2/Kaynak_V3.xlsx,
+# çalışma listesi: calisma/00_Calisma_Listesi.txt)
 *.pdf
 Documents/
 Literature/
 
-# Kişisel bilgiler
-Çalışma/Beni Oku.txt
+# Kişisel bilgi içeren dosyalar (öğrenci numarası, telefon, e-posta)
+calisma/Beni Oku.txt
+calisma/*.docx
 
 # Word/Excel açıkken oluşan geçici dosyalar
 ~$*

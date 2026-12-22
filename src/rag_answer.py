@@ -44,8 +44,8 @@ def rag_answer(question, search_model, embeddings, metadata, top_k=RAG_TOP_K, sh
     return answer, sources
 
 
-def load_rag(embedding="MiniLM"):
-    embeddings, metadata = load_data(embedding)
+def load_rag(embedding="MiniLM", chunk_size=1200):
+    embeddings, metadata = load_data(embedding, chunk_size)
     search_model = SentenceTransformer(EMBEDDING_MODELS[embedding], trust_remote_code=True)
     return search_model, embeddings, metadata
 

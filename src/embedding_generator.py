@@ -1,19 +1,16 @@
-from pathlib import Path
 import json
 import sys
 import numpy as np
 from sentence_transformers import SentenceTransformer
 
 from semantic_search import EMBEDDING_MODELS, embedding_folder
-
-PROJECT_DIR = Path(__file__).resolve().parent.parent
-INPUT_DIR = PROJECT_DIR / "Data" / "Chunks"
+from text_chunker import chunks_folder
 
 
-def load_chunks():
+def load_chunks(chunk_size=1200):
     all_chunks = []
 
-    for json_path in sorted(INPUT_DIR.glob("*.json")):
+    for json_path in sorted(chunks_folder(chunk_size).glob("*.json")):
         print(f"Okunuyor: {json_path.name}")
 
         with open(json_path, "r", encoding="utf-8") as file:
@@ -22,10 +19,10 @@ def load_chunks():
     return all_chunks
 
 
-def create_embeddings(embedding="MiniLM"):
-    output_dir = embedding_folder(embedding)
+def create_embeddings(embedding="MiniLM", chunk_size=1200):
+    output_dir = embedding_folder(embedding, chunk_size)
     output_dir.mkdir(parents=True, exist_ok=True)
-    chunks = load_chunks()
+    chunks = load_chunks(chunk_size)
 
     if not chunks:
         print("Parça bulunamadı.")
@@ -55,6 +52,9 @@ def create_embeddings(embedding="MiniLM"):
 
 
 if __name__ == "__main__":
-    # python embedding_generator.py            -> MiniLM
-    # python embedding_generator.py TurkEmbed  -> TurkEmbed (.venv_turkembed ortamında)
-    create_embeddings(sys.argv[1] if len(sys.argv) > 1 else "MiniLM")
+    # python embedding_generator.py                -> MiniLM, 1200 karakterlik parçalar
+    # python embedding_generator.py TurkEmbed      -> TurkEmbed (.venv_turkembed ortamında)
+    # python embedding_generator.py TurkEmbed 500  -> TurkEmbed, 500 karakterlik parçalar
+    embedding = sys.argv[1] if len(sys.argv) > 1 else "MiniLM"
+    chunk_size = int(sys.argv[2]) if len(sys.argv) > 2 else 1200
+    create_embeddings(embedding, chunk_size)

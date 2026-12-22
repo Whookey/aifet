@@ -1,21 +1,21 @@
 from pathlib import Path
-import json
 import re
 import numpy as np
 import openpyxl
 from sentence_transformers import SentenceTransformer
 
+from semantic_search import EMBEDDING_MODELS, load_data, semantic_search
+
 PROJECT_DIR = Path(__file__).resolve().parent.parent
-CHUNKS_FILE = PROJECT_DIR / "Data" / "Embeddings" / "metadata.json"
-TEST_FILE = PROJECT_DIR / "gidişat" / "hafta-2" / "Test_V3.xlsx"
+TEST_FILE = PROJECT_DIR / "gidisat" / "hafta-2" / "Test_V3.xlsx"
 OUTPUT_FILE = PROJECT_DIR / "Results" / "Adim5_Embedding_Karsilastirma.xlsx"
 
-MODELS = {
-    "MiniLM": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
-    "TurkEmbed": "newmindai/TurkEmbed4Retrieval",
-}
+# Karşılaştırılan model ve parça boyu (karakter) çiftleri
+SETUPS = [("MiniLM", 1200), ("MiniLM", 500), ("TurkEmbed", 1200), ("TurkEmbed", 500)]
 
 TOP_K = 5
+# LLM'e aynı miktarda metin gitsin: 3 x 1200 karakter ~ 7 x 500 karakter (~3.500 karakter)
+SAME_TEXT_K = {1200: 3, 500: 7}
 
 
 def read_pages(page_text):
@@ -55,63 +55,103 @@ def load_questions():
     return questions
 
 
-def find_rank(query_embedding, embeddings, chunks, correct):
-    # Doğru sayfadaki ilk parçanın kaçıncı sırada geldiğini bulur
-    scores = embeddings @ query_embedding
-    order = np.argsort(-scores)
+def is_correct(chunk, correct):
+    return (int(chunk["source"][:2]), chunk["page"]) in correct
 
+
+def semantic_rank(query_embedding, embeddings, metadata, correct):
+    # Sadece anlam benzerliğine göre: doğru sayfadaki ilk parçanın sırası
+    order = np.argsort(-(embeddings @ query_embedding))
     for rank, index in enumerate(order, start=1):
-        chunk = chunks[index]
-        if (int(chunk["source"][:2]), chunk["page"]) in correct:
+        if is_correct(metadata[index], correct):
             return rank
-
     return None
 
 
+def hybrid_rank(question, model, embeddings, metadata, correct):
+    # Sistemin kullandığı arama (%70 anlam + %30 kelime): doğru sayfadaki ilk parçanın sırası
+    results = semantic_search(question, model, embeddings, metadata, top_k=len(metadata),
+                              min_semantic_score=0, min_score=0)
+    for rank, result in enumerate(results, start=1):
+        if is_correct(result["chunk"], correct):
+            return rank
+    return None
+
+
+def summarize(ranks, k):
+    found = [rank for rank in ranks if rank is not None]
+    return {
+        "top5": sum(1 for rank in found if rank <= TOP_K),
+        "same_text": sum(1 for rank in found if rank <= k),
+        "first": sum(1 for rank in found if rank == 1),
+        "average": round(sum(found) / len(found), 1),
+    }
+
+
 def compare():
-    with open(CHUNKS_FILE, "r", encoding="utf-8") as file:
-        chunks = json.load(file)
-
-    texts = [chunk["text"] for chunk in chunks]
     questions = load_questions()
-    ranks = {}
+    models = {}
+    truncation_rows = []
+    rank_columns = {}
+    summary_rows = []
 
-    for name, model_name in MODELS.items():
-        print(f"{name} yükleniyor ve parçalar vektöre çevriliyor...")
-        model = SentenceTransformer(model_name, trust_remote_code=True)
-        embeddings = model.encode(texts, normalize_embeddings=True, show_progress_bar=True)
+    for embedding, chunk_size in SETUPS:
+        name = f"{embedding} {chunk_size}"
+        print(f"{name} ölçülüyor...")
 
-        ranks[name] = []
+        if embedding not in models:
+            models[embedding] = SentenceTransformer(EMBEDDING_MODELS[embedding], trust_remote_code=True)
+        model = models[embedding]
+        embeddings, metadata = load_data(embedding, chunk_size)
+
+        # Kesilme: modelin okuyabildiğinden uzun parçalar (fazlası gömmeye girmiyor)
+        limit = model.max_seq_length
+        tokens = [len(model.tokenizer(chunk["text"])["input_ids"]) for chunk in metadata]
+        cut = sum(1 for count in tokens if count > limit)
+        truncation_rows.append([name, len(metadata), limit, round(sum(tokens) / len(tokens)), max(tokens),
+                                cut, round(100 * cut / len(metadata), 1)])
+
+        semantic_ranks, hybrid_ranks = [], []
         for item in questions:
             query_embedding = model.encode(item["question"], normalize_embeddings=True)
-            ranks[name].append(find_rank(query_embedding, embeddings, chunks, item["correct"]))
+            semantic_ranks.append(semantic_rank(query_embedding, embeddings, metadata, item["correct"]))
+            hybrid_ranks.append(hybrid_rank(item["question"], model, embeddings, metadata, item["correct"]))
+
+        rank_columns[name] = hybrid_ranks
+        k = SAME_TEXT_K[chunk_size]
+        for search, ranks in (("anlamsal", semantic_ranks), ("hibrit", hybrid_ranks)):
+            s = summarize(ranks, k)
+            summary_rows.append([name, search, f"{s['top5']}/{len(questions)}", f"{s['same_text']}/{len(questions)} (ilk {k})",
+                                 s["first"], s["average"]])
+            print(f"   {search}: ilk 5'te {s['top5']}, aynı metin miktarında {s['same_text']}, ilk sırada {s['first']}")
 
     workbook = openpyxl.Workbook()
-    sheet = workbook.active
-    sheet.title = "Soru bazında"
-    sheet.append(["No", "Soru"] + [f"{name} sırası" for name in MODELS])
+    summary = workbook.active
+    summary.title = "Özet"
+    summary.append(["Model ve parça boyu", "Arama", f"Doğru sayfa ilk {TOP_K}'te",
+                    "Doğru sayfa LLM'e giden metinde (~3.500 karakter)", "İlk sırada", "Ortalama sıra"])
+    for row in summary_rows:
+        summary.append(row)
 
+    cut_sheet = workbook.create_sheet("Kesilme")
+    cut_sheet.append(["Model ve parça boyu", "Parça sayısı", "Model sınırı (token)", "Ortalama token",
+                      "En uzun parça (token)", "Kesilen parça", "Kesilen (%)"])
+    for row in truncation_rows:
+        cut_sheet.append(row)
+
+    detail = workbook.create_sheet("Soru bazında (hibrit)")
+    detail.append(["No", "Soru"] + [f"{name} sırası" for name in rank_columns])
     for i, item in enumerate(questions):
-        sheet.append([item["no"], item["question"]] + [ranks[name][i] for name in MODELS])
+        detail.append([item["no"], item["question"]] + [rank_columns[name][i] for name in rank_columns])
 
-    summary = workbook.create_sheet("Özet")
-    summary.append(["Model", f"Doğru sayfa ilk {TOP_K}'te (soru)", f"İlk {TOP_K}'te (%)", "İlk sırada (soru)", "Ortalama sıra"])
-
-    print()
-    for name in MODELS:
-        model_ranks = [rank for rank in ranks[name] if rank is not None]
-        in_top_k = sum(1 for rank in model_ranks if rank <= TOP_K)
-        first = sum(1 for rank in model_ranks if rank == 1)
-        percent = round(100 * in_top_k / len(questions), 1)
-        average = round(sum(model_ranks) / len(model_ranks), 1)
-
-        summary.append([name, f"{in_top_k}/{len(questions)}", percent, first, average])
-        print(f"{name}: ilk {TOP_K}'te {in_top_k}/{len(questions)} (%{percent}), ilk sırada {first}, ortalama sıra {average}")
-
-    OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
     workbook.save(OUTPUT_FILE)
     print(f"\nKaydedildi: {OUTPUT_FILE}")
 
 
 if __name__ == "__main__":
+    # .venv_turkembed ortamında çalıştırılmalı (TurkEmbed için).
+    # Önce 500'lük parçalar ve embeddingleri üretilmeli:
+    #   python text_chunker.py 500
+    #   python embedding_generator.py MiniLM 500
+    #   python embedding_generator.py TurkEmbed 500
     compare()

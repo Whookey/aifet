@@ -159,4 +159,4 @@ Her cevap iki ayrı yolla puanlandı:
 - Otomatik kurallar, ilk puanlanan (Aralık başındaki) cevaplara bakılarak düzeltildi; bu cevaplardan tabloda kalan 70'inde uyum 63/70. Kurallar dondurulduktan sonra puanlanan 104 yeni cevapta uyum 89/104 (%85,6). Bağımsız ölçü bu ikincisi.
 - Farklı olan 22 cevabın 3'ünde otomatik puan haklı bulundu ve son puan değiştirildi. Diğerlerinde farkın nedeni otomatik kuralın eş anlamlı ifadeleri ("aracınızda kalın") ya da olumsuz cümleleri ("girmek tehlikeli olabilir ... ama girebilirsin") tanımamasıydı. Ayrıca 39. soruda aynı ölçüyü bütün cevaplara uygulamak için 2 puan düzeltildi.
 
-Puanlamanın bir kısmını aynı ölçütlerle ikinci bir kişiye yaptırma önerisinin yerine kural tabanlı ikinci puanlama kullanıldı. Kural tabanlı puanlama insan kadar esnek değil, ama tutarlı ve tekrarlanabilir.
+Kural tabanlı puanlama insan kadar esnek değil, ama tutarlı ve tekrarlanabilir. Ayrıca 10 sorunun tam sistem cevabı ikinci bir kişinin bağımsız puanlaması için hazırlandı ([Results/Arkadas_Puanlama.xlsx](Results/Arkadas_Puanlama.xlsx)); uyum `python friend_scoring.py karsilastir` ile hesaplanıyor.
